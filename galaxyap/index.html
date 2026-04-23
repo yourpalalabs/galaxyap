@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy-AP — Accounts & Payments</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Extra inline for print modal etc */
+    .clickable-row { cursor: pointer; }
+    .clickable-row:hover td { background: var(--glass) !important; }
+    tfoot td { padding: 12px 16px; font-size: 0.87rem; background: rgba(0,91,234,0.08); }
+    .meta-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .meta-value { font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+    .chart-wrap { display: flex; align-items: flex-end; gap: 4px; padding: 8px 0; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ======== SIDEBAR ======== -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <img src="image/GalaxyCC-Logo.png" alt="Galaxy CC Logo" />
+      </div>
+      <div class="logo-text">
+        <div class="logo-name">Galaxy-AP</div>
+        <div class="logo-sub">Accounts & Payments</div>
+      </div>
+    </div>
+
+    <div class="sidebar-clock">
+      <div class="time" id="sidebar-time">--:--:--</div>
+      <div class="date-display" id="sidebar-date">Loading...</div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" data-page="dashboard">
+        <div class="nav-icon">D</div> Dashboard
+      </a>
+      <a class="nav-item" data-page="lenders">
+        <div class="nav-icon">L</div> Lenders
+      </a>
+
+      <div class="nav-section-label">Transactions</div>
+      <a class="nav-item" data-page="payments">
+        <div class="nav-icon">P</div> All Payments
+      </a>
+      <a class="nav-item" data-page="amortization">
+        <div class="nav-icon">A</div> Amortization
+      </a>
+
+      <div class="nav-section-label">Records</div>
+      <a class="nav-item" data-page="history-deleted">
+        <div class="nav-icon">H</div> Deleted History
+      </a>
+      <a class="nav-item" data-page="reports">
+        <div class="nav-icon">R</div> Reports
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="theme-toggle" type="button" data-action="toggle-theme">Light Mode</button>
+      © 2026 Galaxy Credit Cooperative<br>
+      <span style="color:var(--text-muted);font-size:0.65rem">Davao City</span>
+    </div>
+  </nav>
+
+  <!-- ======== MAIN CONTENT ======== -->
+  <main id="main-content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Welcome back — here's your overview for today</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-add-lender">
+          + Add Lender
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="glass-card stat-card stat-blue glossy-shine">
+          <div class="stat-icon">B</div>
+          <div class="stat-value" id="dash-total-lenders">0</div>
+          <div class="stat-label">Total Lenders</div>
+          <div class="stat-glow"></div>
+        </div>
+        <div class="glass-card stat-card stat-green glossy-shine">
+          <div class="stat-icon">A</div>
+          <div class="stat-value" id="dash-active">0</div>
+          <div class="stat-label">Active Loans</div>
+          <div class="stat-glow"></div>
+        </div>
+        <div class="glass-card stat-card stat-gold glossy-shine">
+          <div class="stat-icon">O</div>
+          <div class="stat-value" id="dash-outstanding" style="font-size:1.15rem">₱0.00</div>
+          <div class="stat-label">Outstanding Balance</div>
+          <div class="stat-glow"></div>
+        </div>
+        <div class="glass-card stat-card stat-blue glossy-shine">
+          <div class="stat-icon">C</div>
+          <div class="stat-value" id="dash-collected" style="font-size:1.15rem">₱0.00</div>
+          <div class="stat-label">Total Collected</div>
+          <div class="stat-glow"></div>
+        </div>
+        <div class="glass-card stat-card stat-red glossy-shine">
+          <div class="stat-icon">!</div>
+          <div class="stat-value" id="dash-overdue">0</div>
+          <div class="stat-label">Overdue Payments</div>
+          <div class="stat-glow"></div>
+        </div>
+        <div class="glass-card stat-card stat-gold glossy-shine">
+          <div class="stat-icon">T</div>
+          <div class="stat-value" id="dash-due-today">0</div>
+          <div class="stat-label">Due Today</div>
+          <div class="stat-glow"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="glass-card">
+          <div class="card-header">
+            <h2>Recent Lenders</h2>
+            <button class="btn btn-sm btn-secondary" type="button" data-action="open-lenders">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Lender</th><th>Principal</th><th>Next Due</th><th>Balance</th><th>Status</th></tr></thead>
+              <tbody id="dash-recent-body"><tr><td colspan="5"><div class="empty-state"><div class="empty-icon">-</div><h3>No lenders yet</h3></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-header">
+            <h2>Upcoming Due Dates</h2>
+            <span class="badge badge-warning" id="dash-due-today-badge">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Lender</th><th>Due Date</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody id="dash-upcoming-body"><tr><td colspan="4"><div class="empty-state"><div class="empty-icon">-</div><h3>No upcoming dues</h3></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== BORROWERS / LENDERS ===== -->
+    <div class="page" id="page-lenders">
+      <div class="page-header">
+        <div>
+          <h1>Lenders</h1>
+          <p>Manage all loan accounts and amortization schedules</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-action="open-add-lender">+ Add Lender</button>
+      </div>
+      <div class="glass-card">
+        <div class="card-header">
+          <h2>All Lenders</h2>
+          <div class="filter-bar" style="margin:0">
+            <div class="search-input-wrap">
+              <span class="search-icon">S</span>
+              <input type="text" placeholder="Search name or PN no..." oninput="Pages.renderLenders(this.value)" />
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lender</th>
+                <th>Principal</th>
+                <th>Interest Rate</th>
+                <th>Date Granted / Maturity</th>
+                <th>Terms</th>
+                <th>Outstanding</th>
+                <th>Status</th>
+                <th>Progress</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="lenders-body">
+              <tr><td colspan="9"><div class="empty-state"><div class="empty-icon">B</div><h3>No lenders yet</h3><p>Click "+ Add Lender" to get started</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAYMENTS ===== -->
+    <div class="page" id="page-payments">
+      <div class="page-header">
+        <div>
+          <h1>All Payments</h1>
+          <p>Complete payment history across all lenders</p>
+        </div>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);max-width:500px">
+        <div class="glass-card stat-card stat-blue">
+          <div class="stat-icon">P</div>
+          <div class="stat-value" id="total-payments-count">0</div>
+          <div class="stat-label">Total Payments</div>
+        </div>
+        <div class="glass-card stat-card stat-green">
+          <div class="stat-icon">C</div>
+          <div class="stat-value" id="total-payments-amount" style="font-size:1.1rem">₱0.00</div>
+          <div class="stat-label">Total Collected</div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-header">
+          <h2>Payment History</h2>
+          <div class="search-input-wrap">
+            <span class="search-icon">S</span>
+            <input type="text" placeholder="Search lender..." oninput="Pages.renderPayments(this.value)" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Payment Date</th><th>Lender</th><th>PN No</th><th>Seq #</th><th>Type</th><th>Amount</th><th>Notes</th><th>Action</th></tr></thead>
+            <tbody id="payments-body">
+              <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">P</div><h3>No payments yet</h3></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AMORTIZATION ===== -->
+    <div class="page" id="page-amortization">
+      <div class="page-header">
+        <div>
+          <h1>Amortization Schedules</h1>
+          <p>View and download amortization schedules for all lenders</p>
+        </div>
+      </div>
+      <div class="filter-bar" style="margin-bottom:20px">
+        <div class="search-input-wrap">
+          <span class="search-icon">S</span>
+          <input type="text" placeholder="Search lender..." oninput="Pages.renderAmortizationList(this.value)" />
+        </div>
+      </div>
+      <div id="amort-list-body">
+        <div class="empty-state"><div class="empty-icon">A</div><h3>No lenders</h3><p>Add lenders to view amortization schedules</p></div>
+      </div>
+    </div>
+
+    <!-- ===== DELETED HISTORY ===== -->
+    <div class="page" id="page-history-deleted">
+      <div class="page-header">
+        <div>
+          <h1>Deleted History</h1>
+          <p>Archive of all removed lender records</p>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-header"><h2>Deleted Lenders</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Lender Name</th><th>PN No</th><th>Principal</th><th>Date Granted</th><th>Deleted On</th><th>Actions</th></tr></thead>
+            <tbody id="deleted-body">
+              <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">H</div><h3>No deleted records</h3></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== REPORTS ===== -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div>
+          <h1>Reports</h1>
+          <p>Monthly and yearly summaries for board reporting</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-action="download-monthly-report">Export Report</button>
+      </div>
+
+      <!-- Year/Month selector -->
+      <div class="glass-card" style="margin-bottom:20px">
+        <div class="card-body" style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+          <div class="form-group" style="min-width:130px">
+            <label>Year</label>
+            <select id="report-year" onchange="Pages.updateReport()">
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025" selected>2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width:150px">
+            <label>Month</label>
+            <select id="report-month" onchange="Pages.updateReport()">
+              <option value="1">January</option><option value="2">February</option>
+              <option value="3">March</option><option value="4">April</option>
+              <option value="5">May</option><option value="6">June</option>
+              <option value="7">July</option><option value="8">August</option>
+              <option value="9">September</option><option value="10">October</option>
+              <option value="11">November</option><option value="12">December</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly stats -->
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="glass-card stat-card stat-green glossy-shine">
+          <div class="stat-icon">C</div>
+          <div class="stat-value" id="rep-collected" style="font-size:1.1rem">₱0.00</div>
+          <div class="stat-label">Total Collected</div>
+        </div>
+        <div class="glass-card stat-card stat-gold glossy-shine">
+          <div class="stat-icon">I</div>
+          <div class="stat-value" id="rep-interest" style="font-size:1.1rem">₱0.00</div>
+          <div class="stat-label">Interest Earned</div>
+        </div>
+        <div class="glass-card stat-card stat-blue glossy-shine">
+          <div class="stat-icon">N</div>
+          <div class="stat-value" id="rep-new-loans">0</div>
+          <div class="stat-label">New Loans</div>
+        </div>
+        <div class="glass-card stat-card stat-blue glossy-shine">
+          <div class="stat-icon">P</div>
+          <div class="stat-value" id="rep-payments-count">0</div>
+          <div class="stat-label">Payments Made</div>
+        </div>
+      </div>
+
+      <!-- Yearly bar chart -->
+      <div class="glass-card" style="margin-bottom:20px">
+        <div class="card-header">
+          <h2>Monthly Collections <span id="report-year-label" style="color:var(--text-muted);font-size:0.82rem"></span></h2>
+        </div>
+        <div class="card-body">
+          <div id="yearly-chart" class="chart-wrap"></div>
+          <div style="display:flex;gap:24px;margin-top:14px;flex-wrap:wrap">
+            <div><div class="meta-label">Year Total Collected</div><div class="meta-value" id="year-total-collected">₱0.00</div></div>
+            <div><div class="meta-label">Year Interest Earned</div><div class="meta-value" id="year-total-interest">₱0.00</div></div>
+            <div><div class="meta-label">Year New Principal</div><div class="meta-value" id="year-new-principal">₱0.00</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly payment details table -->
+      <div class="glass-card">
+        <div class="card-header"><h2>Payment Details</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Lender</th><th>PN No</th><th>Amount</th><th>Interest</th><th>Principal</th></tr></thead>
+            <tbody id="report-details-body">
+              <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">R</div><h3>Select a period</h3></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ======== MODALS ======== -->
+
+<!-- Add/Edit Lender Modal -->
+<div class="modal-overlay" id="lender-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="lender-modal-title">Add New Lender</h2>
+      <button class="modal-close" type="button" data-action="close-lender">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="lender-id-field" />
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Full Name *</label>
+          <input type="text" id="f-name" placeholder="e.g. Juan dela Cruz" />
+        </div>
+        <div class="form-group">
+          <label>Principal Amount (₱) *</label>
+          <input type="number" id="f-principal" placeholder="e.g. 27000" min="1" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Interest Rate (%) per payment *</label>
+          <input type="number" id="f-interest" placeholder="e.g. 1.25" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>PN No</label>
+          <input type="text" id="f-pn" placeholder="Auto-generated if blank" />
+        </div>
+        <div class="form-group">
+          <label>Date Granted *</label>
+          <input type="date" id="f-date-granted" />
+        </div>
+        <div class="form-group">
+          <label>Terms (Months) *</label>
+          <input type="number" id="f-terms" placeholder="e.g. 12" min="1" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>Maturity Date *</label>
+          <input type="date" id="f-maturity" readonly />
+        </div>
+        <div class="form-group">
+          <label>Payment Interval</label>
+          <select id="f-interval">
+            <option value="30" selected>Monthly (same day every month)</option>
+            <option value="15">Every 15 days (semi-monthly)</option>
+            <option value="7">Every 7 days (weekly)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Total Number of Payments *</label>
+          <input type="number" id="f-payments" placeholder="Auto-calculated from Terms" min="1" readonly />
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" id="f-address" placeholder="Lender address" />
+        </div>
+        <div class="form-group">
+          <label>Contact Number</label>
+          <input type="text" id="f-contact" placeholder="e.g. 09xxxxxxxxx" />
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Notes</label>
+          <textarea id="f-notes" rows="2" placeholder="Optional notes"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" data-action="close-lender">Cancel</button>
+      <button class="btn btn-primary" type="button" data-action="save-lender">Save Lender</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay" id="payment-modal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h2 id="payment-modal-title">Record Payment</h2>
+      <button class="modal-close" type="button" data-action="close-payment">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:14px;padding:12px 14px;background:rgba(0,198,251,0.06);border:1px solid rgba(0,198,251,0.15);border-radius:8px">
+        <div class="meta-label">Lender</div>
+        <div class="meta-value" id="pay-lender-name" style="font-size:1rem">—</div>
+      </div>
+      <input type="hidden" id="pay-lender-id" />
+      <input type="hidden" id="pay-payment-id" />
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Payment Schedule (Due Date)</label>
+          <select id="pay-seq"></select>
+        </div>
+        <div class="form-group">
+          <label>Payment Type</label>
+          <select id="pay-type">
+            <option value="full">Full Payment</option>
+            <option value="interest">Interest Only</option>
+            <option value="principal">Principal Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount Paid (₱)</label>
+          <input type="number" id="pay-amount" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Payment Date</label>
+          <input type="date" id="pay-date" />
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <small id="pay-breakdown" style="color:var(--text-muted)">Select schedule and payment type.</small>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Notes</label>
+          <input type="text" id="pay-notes" placeholder="Optional notes (e.g. Cash, GCash)" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" data-action="close-payment">Cancel</button>
+      <button class="btn btn-success" type="button" data-action="save-payment">✓ Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lender Detail Modal -->
+<div class="modal-overlay detail-modal-overlay" id="detail-modal">
+  <div class="modal detail-modal">
+    <div class="modal-header">
+      <h2 id="detail-modal-title">Lender Details</h2>
+      <button class="modal-close" type="button" data-action="close-detail">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<!-- Toast notifications -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Scripts -->
+<script src="js/db.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
